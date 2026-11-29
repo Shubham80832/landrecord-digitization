@@ -1,0 +1,45 @@
+# Production-style stack: PostgreSQL/PostGIS, API, and web (nginx).
+# Usage: cp .env.example .env  (set JWT_SECRET, SEED_ADMIN_PASSWORD), then: docker compose up -d --build
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: landrecord
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: landrecord
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U landrecord -d landrecord"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://landrecord:${POSTGRES_PASSWORD}@db:5432/landrecord
+      DOCUMENT_STORE_PATH: /app/data/raw
+      INTEGRATION_OUTBOX: /app/data/outbox
+    volumes:
+      - documents:/app/data/raw
+      - outbox:/app/data/outbox
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  documents:
+  outbox:

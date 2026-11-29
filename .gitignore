@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.env
+.pytest_cache/
+data/raw/*
+data/outbox/*
+data/*.db
+web/node_modules/
+web/dist/
+!data/**/.gitkeep

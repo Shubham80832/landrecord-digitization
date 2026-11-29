@@ -1,0 +1,2 @@
+# Installs the package and its dev tools. Runtime dependencies are declared in pyproject.toml.
+-e .[dev]
